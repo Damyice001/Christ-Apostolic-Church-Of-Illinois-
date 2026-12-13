@@ -267,14 +267,14 @@ if (hero) {
         camera = new THREE.PerspectiveCamera(55, 1, .1, 40);
         camera.position.z = 10;
 
-        const count = coarsePointer.matches ? 160 : 240;
+        const count = coarsePointer.matches ? 320 : 520;
         const positions = new Float32Array(count * 3);
         const sizes = new Float32Array(count);
         const seeds = new Float32Array(count);
         for (let i = 0; i < count; i++) {
           positions[i * 3] = (Math.random() - .5) * 20;
           positions[i * 3 + 1] = (Math.random() - .5) * 14;
-          positions[i * 3 + 2] = (Math.random() - .5) * 10;
+          positions[i * 3 + 2] = (Math.random() - .5) * 16;
           sizes[i] = Math.random();
           seeds[i] = Math.random() * Math.PI * 2;
         }
@@ -290,19 +290,38 @@ if (hero) {
             uniform float time;
             uniform float pixelRatio;
             varying float glow;
+            varying float snowTone;
+            varying float depth;
             void main() {
-              vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+              vec3 movingPosition = position;
+              float fall = mod(time * (0.38 + particleSize * 0.72) + seed * 2.0, 14.0);
+              movingPosition.x += sin(time * 0.22 + seed) * (0.55 + particleSize * 0.65);
+              movingPosition.y = 7.0 - mod(7.0 - movingPosition.y + fall, 14.0);
+              movingPosition.z += sin(time * 0.16 + seed) * 0.8;
+              snowTone = step(0.72, particleSize);
+              vec4 viewPosition = modelViewMatrix * vec4(movingPosition, 1.0);
               gl_Position = projectionMatrix * viewPosition;
-              gl_PointSize = (7.0 + particleSize * 16.0) * pixelRatio * (8.0 / -viewPosition.z);
-              glow = 0.35 + 0.25 * sin(time * 0.7 + seed);
+              depth = 10.0 / max(4.0, -viewPosition.z);
+              gl_PointSize = (5.0 + particleSize * 18.0) * pixelRatio * depth;
+              glow = 0.48 + 0.38 * sin(time * (0.65 + particleSize) + seed);
             }
           `,
           fragmentShader: `
             varying float glow;
+            varying float snowTone;
+            varying float depth;
             void main() {
-              float distanceFromCenter = length(gl_PointCoord - vec2(0.5));
-              float softness = 1.0 - smoothstep(0.0, 0.5, distanceFromCenter);
-              gl_FragColor = vec4(1.0, 0.78, 0.4, softness * glow);
+              vec2 point = gl_PointCoord - vec2(0.5);
+              float distanceFromCenter = length(point);
+              float softness = 1.0 - smoothstep(0.05, 0.5, distanceFromCenter);
+              float horizontal = 1.0 - smoothstep(0.025, 0.075, abs(point.x) + abs(point.y) * 3.5);
+              float vertical = 1.0 - smoothstep(0.025, 0.075, abs(point.y) + abs(point.x) * 3.5);
+              float sparkle = max(horizontal, vertical) * snowTone;
+              float center = 1.0 - smoothstep(0.0, 0.16, distanceFromCenter);
+              vec3 gold = vec3(1.0, 0.78, 0.38);
+              vec3 snow = vec3(0.94, 0.98, 1.0);
+              vec3 color = mix(snow, gold, snowTone);
+              gl_FragColor = vec4(color, (softness + sparkle * 0.7 + center) * glow * min(depth, 1.25));
             }
           `,
           transparent: true,
