@@ -227,9 +227,56 @@
       <p>However different our journeys, we gather in Chicago as one fold under one Shepherd. Every Sunday, many voices become one song.</p>
       <a class="detail-link" href="about.html">Read our story</a>
     </div>
-    <div class="spline-slot" data-spline-url="" data-spline-title="Interactive 3D scene: one shepherd's light gathering many lights">
-      <div class="spline-fallback" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-    </div>
+    <figure class="story-visual">
+      <div class="story-stage">
+        <svg class="story-svg" viewBox="0 0 600 420" aria-hidden="true" focusable="false">
+          <defs>
+            <radialGradient id="storyGlow">
+              <stop offset="0" stop-color="#ffe3a3" stop-opacity=".9"/>
+              <stop offset=".35" stop-color="#d4af5a" stop-opacity=".35"/>
+              <stop offset="1" stop-color="#d4af5a" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="medalGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff1c4"/>
+              <stop offset=".3" stop-color="#d4af5a"/>
+              <stop offset=".55" stop-color="#9c7a2e"/>
+              <stop offset=".8" stop-color="#f2d48a"/>
+              <stop offset="1" stop-color="#b8923f"/>
+            </linearGradient>
+            <linearGradient id="medalShine" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff" stop-opacity=".75"/>
+              <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="medalShade">
+              <stop offset=".86" stop-color="#071a30" stop-opacity="0"/>
+              <stop offset="1" stop-color="#071a30" stop-opacity=".28"/>
+            </radialGradient>
+          </defs>
+          <circle class="story-glow" cx="300" cy="200" r="160" fill="url(#storyGlow)"/>
+          <g class="story-paths"></g>
+          <circle class="story-ring" cx="300" cy="200" r="112" pathLength="1"/>
+          <g class="story-logo">
+            <circle class="medal-base" cx="300" cy="200" r="74"/>
+            <circle cx="300" cy="200" r="72" fill="url(#medalGold)"/>
+            <circle cx="300" cy="200" r="67.75" fill="none" stroke="url(#medalShine)" stroke-width="8.5"/>
+            <circle cx="300" cy="200" r="72" fill="none" stroke="#7a5d22" stroke-width="1"/>
+            <circle cx="300" cy="200" r="63.5" fill="#0b2340"/>
+            <circle cx="300" cy="200" r="60.6" fill="#fff"/>
+            <image href="story-seal.webp" x="229.1" y="139.0" width="143.4" height="122.3" preserveAspectRatio="none"/>
+            <circle cx="300" cy="200" r="61.5" fill="url(#medalShade)" pointer-events="none"/>
+          </g>
+          <g class="story-people"></g>
+        </svg>
+        <button class="story-toggle" type="button">Pause story</button>
+      </div>
+      <figcaption>
+        <ol class="story-steps">
+          <li class="is-active">We arrive from different places, carrying different stories.</li>
+          <li>Every road leads to the same door. <cite>&ldquo;I am the door: by me if any man enter in, he shall be saved.&rdquo; John 10:9</cite></li>
+          <li>Inside, we become one fold under one Shepherd. <cite>John 10:16</cite></li>
+        </ol>
+      </figcaption>
+    </figure>
   </div>
 </section>
 <section class="home-actions">

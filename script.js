@@ -449,3 +449,213 @@ if (contactForm) {
     }
   });
 }
+
+/* Header height, so the ministry jump bar can sit just under the sticky header */
+function syncHeaderHeight() {
+  if (siteHeader) document.documentElement.style.setProperty('--header-h', `${siteHeader.offsetHeight}px`);
+}
+syncHeaderHeight();
+window.addEventListener('resize', syncHeaderHeight);
+
+/* Sunday timeline: fill the gold line and mark each time as the section scrolls past */
+const sundayTimeline = document.querySelector('.sunday-timeline');
+if (sundayTimeline) {
+  const stops = [...sundayTimeline.querySelectorAll('li')];
+  let timelineFrame = 0;
+  const updateTimeline = () => {
+    timelineFrame = 0;
+    const rect = sundayTimeline.getBoundingClientRect();
+    const focusLine = window.innerHeight * 0.6;
+    const progress = Math.min(1, Math.max(0, (focusLine - rect.top) / rect.height));
+    sundayTimeline.style.setProperty('--progress', scrollMotion.matches ? 1 : progress.toFixed(3));
+    stops.forEach(stop => {
+      const reached = scrollMotion.matches || stop.getBoundingClientRect().top + 12 < focusLine;
+      stop.classList.toggle('is-reached', reached);
+    });
+  };
+  const scheduleTimeline = () => { if (!timelineFrame) timelineFrame = requestAnimationFrame(updateTimeline); };
+  window.addEventListener('scroll', scheduleTimeline, { passive: true });
+  window.addEventListener('resize', scheduleTimeline);
+  updateTimeline();
+}
+
+/* Ministries: highlight the ministry you are reading in the jump bar */
+const ministryJump = document.querySelector('.ministry-jump');
+if (ministryJump && 'IntersectionObserver' in window) {
+  const jumpLinks = [...ministryJump.querySelectorAll('a')];
+  const linkFor = new Map(jumpLinks.map(link => [link.hash.slice(1), link]));
+  const visible = new Set();
+  const markCurrent = () => {
+    const current = [...jumpLinks].reverse().find(link => visible.has(link.hash.slice(1)));
+    jumpLinks.forEach(link => link.removeAttribute('aria-current'));
+    if (current) {
+      current.setAttribute('aria-current', 'true');
+      const bar = current.closest('ul');
+      const left = current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2;
+      bar.scrollTo({ left, behavior: scrollMotion.matches ? 'auto' : 'smooth' });
+    }
+  };
+  const jumpObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) visible.add(entry.target.id);
+      else visible.delete(entry.target.id);
+    });
+    markCurrent();
+  }, { rootMargin: '-35% 0px -55% 0px' });
+  linkFor.forEach((link, id) => {
+    const section = document.getElementById(id);
+    if (section) jumpObserver.observe(section);
+  });
+}
+
+/* Spline scenes: paste a public Spline link into data-spline-url on a .spline-slot.
+   The scene loads only when the slot scrolls near, so pages stay fast. */
+const splineSlots = document.querySelectorAll('.spline-slot');
+function loadSplineScene(slot) {
+  const url = (slot.dataset.splineUrl || '').trim();
+  if (!/^https:\/\/my\.spline\.design\/[\w-]+\/?$/.test(url) || slot.classList.contains('has-scene')) return;
+  const frame = document.createElement('iframe');
+  frame.src = url;
+  frame.title = slot.dataset.splineTitle || 'Interactive 3D scene';
+  frame.loading = 'lazy';
+  frame.addEventListener('load', () => slot.classList.add('has-scene'), { once: true });
+  slot.append(frame);
+}
+if (splineSlots.length) {
+  if ('IntersectionObserver' in window) {
+    const splineObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        loadSplineScene(entry.target);
+        splineObserver.unobserve(entry.target);
+      });
+    }, { rootMargin: '300px 0px' });
+    splineSlots.forEach(slot => splineObserver.observe(slot));
+  } else {
+    splineSlots.forEach(loadSplineScene);
+  }
+}
+
+/* "Many stories, one family": seven journeys from every edge walk inward and
+   form one circle around the church logo. One loop lasts STORY_LENGTH ms. */
+const storyVisual = document.querySelector('.story-visual');
+if (storyVisual) {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const STORY_LENGTH = 15000;
+  const center = { x: 300, y: 200 };
+  const ringRadius = 112;
+  // Each journey: where it starts, how much it winds, and whether a child walks along.
+  const journeys = [
+    { from: [26, 80], bend: 70, child: true },
+    { from: [170, 34], bend: -60, child: false },
+    { from: [450, 36], bend: 80, child: true },
+    { from: [578, 160], bend: -70, child: false },
+    { from: [560, 300], bend: 60, child: true },
+    { from: [300, 404], bend: -80, child: false },
+    { from: [30, 340], bend: 65, child: false }
+  ];
+  const svg = storyVisual.querySelector('.story-svg');
+  const pathLayer = svg.querySelector('.story-paths');
+  const peopleLayer = svg.querySelector('.story-people');
+  const steps = [...storyVisual.querySelectorAll('.story-steps li')];
+  const toggle = storyVisual.querySelector('.story-toggle');
+
+  const makePerson = isChild => {
+    const g = document.createElementNS(SVG_NS, 'g');
+    if (isChild) g.classList.add('is-child');
+    const head = document.createElementNS(SVG_NS, 'circle');
+    head.setAttribute('cx', 0); head.setAttribute('cy', -17); head.setAttribute('r', 5);
+    const body = document.createElementNS(SVG_NS, 'rect');
+    body.setAttribute('x', -6); body.setAttribute('y', -10); body.setAttribute('width', 12); body.setAttribute('height', 14); body.setAttribute('rx', 6);
+    g.append(head, body);
+    peopleLayer.append(g);
+    return g;
+  };
+
+  const walkers = journeys.map(journey => {
+    const [sx, sy] = journey.from;
+    const angle = Math.atan2(sy - center.y, sx - center.x);
+    const ex = center.x + Math.cos(angle) * ringRadius;
+    const ey = center.y + Math.sin(angle) * ringRadius;
+    // Offset the curve's handles sideways so every road winds differently.
+    const nx = -Math.sin(angle) * journey.bend;
+    const ny = Math.cos(angle) * journey.bend;
+    const c1 = [sx + (ex - sx) * .33 + nx, sy + (ey - sy) * .33 + ny];
+    const c2 = [sx + (ex - sx) * .66 - nx, sy + (ey - sy) * .66 - ny];
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', `M${sx} ${sy} C${c1.join(' ')} ${c2.join(' ')} ${ex.toFixed(1)} ${ey.toFixed(1)}`);
+    pathLayer.append(path);
+    const length = path.getTotalLength();
+    path.style.strokeDasharray = length;
+    return { path, length, adult: makePerson(false), child: journey.child ? makePerson(true) : null };
+  });
+
+  const ease = t => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const clamp = t => Math.min(1, Math.max(0, t));
+  const place = (person, walker, distance, opacity) => {
+    const point = walker.path.getPointAtLength(Math.max(0, distance));
+    const scale = person.classList.contains('is-child') ? 1.05 : 1.45;
+    person.setAttribute('transform', `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)}) scale(${scale})`);
+    person.style.opacity = opacity;
+  };
+
+  // Draw the story at a moment in the loop (ms).
+  const render = time => {
+    const t = time / STORY_LENGTH;
+    const fadeOut = clamp((t - .94) / .06);
+    walkers.forEach((walker, i) => {
+      const draw = ease(clamp((t - i * .025) / .16));
+      walker.path.style.strokeDashoffset = walker.length * (1 - draw);
+      walker.path.style.opacity = 1 - fadeOut;
+      const walk = ease(clamp((t - .26 - i * .03) / .34));
+      const appear = clamp((t - .05 - i * .025) / .06) * (1 - fadeOut);
+      place(walker.adult, walker, walker.length * walk, appear);
+      if (walker.child) place(walker.child, walker, walker.length * walk - 22, appear);
+    });
+    const gathered = clamp((t - .64) / .14);
+    svg.style.setProperty('--ring', (1 - ease(gathered)).toFixed(3));
+    svg.style.setProperty('--glow', (.35 + .65 * gathered - .35 * fadeOut).toFixed(3));
+    const step = t < .3 ? 0 : t < .64 ? 1 : 2;
+    steps.forEach((li, i) => li.classList.toggle('is-active', i === step));
+  };
+
+  const reducedStory = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let playing = true;
+  let inView = false;
+  let elapsed = 0;
+  let last = 0;
+  let frame = 0;
+
+  const tick = now => {
+    frame = 0;
+    if (last) elapsed = (elapsed + now - last) % STORY_LENGTH;
+    last = now;
+    render(elapsed);
+    if (shouldRun()) frame = requestAnimationFrame(tick);
+  };
+  const shouldRun = () => playing && inView && !document.hidden && !reducedStory.matches;
+  const sync = () => {
+    storyVisual.classList.toggle('is-static', reducedStory.matches);
+    if (reducedStory.matches) {
+      render(STORY_LENGTH * .9); // everyone gathered, circle complete
+      steps.forEach(li => li.classList.add('is-active'));
+    }
+    if (!shouldRun() && frame) { cancelAnimationFrame(frame); frame = 0; }
+    if (shouldRun() && !frame) { last = 0; frame = requestAnimationFrame(tick); }
+  };
+
+  toggle.addEventListener('click', () => {
+    playing = !playing;
+    toggle.textContent = playing ? 'Pause story' : 'Play story';
+    sync();
+  });
+  reducedStory.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => { inView = entries[0].isIntersecting; sync(); }).observe(storyVisual);
+  } else {
+    inView = true;
+  }
+  render(0);
+  sync();
+}
