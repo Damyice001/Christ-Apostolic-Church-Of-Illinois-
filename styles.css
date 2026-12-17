@@ -281,6 +281,7 @@ nav a[aria-current="page"] { border-color: var(--gold); }
 .address-panel h3 { margin-bottom: .6rem; font-size: 1.3rem; }
 .address-panel p { margin-bottom: .6rem; color: var(--muted); }
 form { display: grid; gap: 1rem; padding: clamp(1.5rem, 4vw, 2.5rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-card); }
+.contact-website { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 label { color: var(--navy); font-size: .9rem; font-weight: 700; }
 input, textarea, select { width: 100%; margin-top: .35rem; padding: .8rem; border: 1px solid #8794a1; border-radius: 6px; background: #fff; color: var(--ink); }
 textarea { min-height: 130px; resize: vertical; }

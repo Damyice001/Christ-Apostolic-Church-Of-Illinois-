@@ -399,17 +399,53 @@ if (year) year.textContent = new Date().getFullYear();
 
 const contactForm = document.getElementById('contactForm');
 if (contactForm) {
-  contactForm.addEventListener('submit', e => {
+  contactForm.addEventListener('submit', async e => {
     e.preventDefault();
-    const firstName = document.getElementById('firstName').value.trim();
-    const lastName = document.getElementById('lastName').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const reason = reasonSelect.value;
-    const msg = document.getElementById('msg').value;
-    const body = `Name: ${firstName} ${lastName}\nEmail: ${email}\nReason: ${reason}\n\n${msg}`;
-    window.location.href = 'mailto:info@cacmiraclecenter.org?subject=' +
-      encodeURIComponent(reason === 'Biblical question'
-        ? 'Biblical Question - Website message'
-        : `${reason} - Website message`) + '&body=' + encodeURIComponent(body);
+    const contactFormStatus = document.getElementById('contactFormStatus');
+    const contactFormStatusMessage = document.getElementById('contactFormStatusMessage');
+    const emailFallback = document.getElementById('emailFallback');
+    const submitButton = document.getElementById('sendContactButton');
+    const endpoint = (contactForm.dataset.endpoint || '').trim();
+    const showStatus = message => {
+      if (contactFormStatusMessage) contactFormStatusMessage.textContent = message;
+      if (contactFormStatus) contactFormStatus.hidden = false;
+    };
+
+    if (!endpoint) {
+      showStatus('Online message delivery is not configured yet. Please email the church directly.');
+      if (emailFallback) emailFallback.hidden = false;
+      return;
+    }
+
+    if (submitButton) submitButton.disabled = true;
+    showStatus('Sending your message…');
+    if (emailFallback) emailFallback.hidden = true;
+
+    try {
+      // Sends to the Netlify function, which emails the church through the Resend API.
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName: document.getElementById('firstName').value.trim(),
+          lastName: document.getElementById('lastName').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          reason: reasonSelect.value,
+          message: document.getElementById('msg').value.trim(),
+          website: document.getElementById('website').value
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || `The server answered ${response.status}.`);
+      showStatus('Your message was sent to the church. Thank you.');
+      contactForm.reset();
+      if (sendContactButton) sendContactButton.textContent = 'Send message →';
+    } catch (error) {
+      console.error('Contact form submission failed.', error);
+      showStatus('We could not send your message. Please email the church directly.');
+      if (emailFallback) emailFallback.hidden = false;
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
   });
 }
