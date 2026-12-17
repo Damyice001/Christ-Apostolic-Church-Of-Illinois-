@@ -1,5 +1,5 @@
 // Where messages go. Set CONTACT_TO_EMAIL in Netlify to change it without editing code.
-const DEFAULT_CHURCH_EMAIL = 'cacsouthexchange01@gmail.com';
+const DEFAULT_CHURCH_EMAIL = 'info@cacmiraclecenter.org';
 const ALLOWED_REASONS = new Set([
   'Planning a visit',
   'Prayer request',

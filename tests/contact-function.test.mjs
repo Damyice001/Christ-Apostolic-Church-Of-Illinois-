@@ -54,7 +54,7 @@ test('sends valid messages only to the church and sets the visitor as reply-to',
 
   const response = await contact(createRequest(validSubmission));
   assert.equal(response.status, 200);
-  assert.deepEqual(sentEmail.to, ['cacsouthexchange01@gmail.com']);
+  assert.deepEqual(sentEmail.to, ['info@cacmiraclecenter.org']);
   assert.equal(sentEmail.reply_to, 'visitor@example.com');
   assert.equal(sentEmail.from, 'Church <website@example.org>');
 });
